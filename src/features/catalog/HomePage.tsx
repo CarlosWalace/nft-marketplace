@@ -1,218 +1,229 @@
-import { useEffect, useState, type InputHTMLAttributes } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { nftListOptions } from '@/api/nfts'
-import type { NftQuery } from '@/api/types'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { homeOptions } from '@/api/home'
+import { facetsOptions, nftListOptions } from '@/api/nfts'
+import type { NftQuery, NftTab } from '@/api/types'
 import { NftCard } from './NftCard'
+import { Articles } from './home/Articles'
+import { FeaturedCard } from './home/FeaturedCard'
+import { FiltersSidebar } from './home/FiltersSidebar'
+import { Hero } from './home/Hero'
+import { Promos } from './home/Promos'
 
 const route = getRouteApi('/')
 
-const CATEGORIES = [
-    ['art', 'Arte'],
-    ['music', 'Música'],
-    ['gaming', 'Games'],
-    ['photography', 'Fotografia'],
-    ['collectibles', 'Colecionáveis'],
-    ['sports', 'Esportes'],
-] as const
+const TABS: ReadonlyArray<readonly [NftTab | undefined, string]> = [
+  [undefined, 'Todos os NFTs'],
+  ['new', 'Novos lançamentos'],
+  ['trending', 'Em alta'],
+]
 
 const SORTS = [
-    ['recent', 'Mais recentes'],
-    ['price_asc', 'Menor preço'],
-    ['price_desc', 'Maior preço'],
-    ['name', 'Nome (A–Z)'],
+  ['recent', 'Listados recentemente'],
+  ['price_asc', 'Menor preço'],
+  ['price_desc', 'Maior preço'],
+  ['name', 'Nome (A–Z)'],
 ] as const
 
-const selectClass = 'h-9 rounded-md border bg-transparent px-2 text-sm'
+const PAGE_SIZE = 9
 
-/** Input que só confirma o valor 300ms depois de parar de digitar. */
-function DebouncedInput({
-    value,
-    onCommit,
-    ...props
-}: { value: string; onCommit: (value: string) => void } & Omit<
-    InputHTMLAttributes<HTMLInputElement>,
-    'value' | 'onChange'
->) {
-    const [text, setText] = useState(value)
-    const [lastValue, setLastValue] = useState(value)
-
-    // Acompanha mudanças vindas da URL (limpar filtros, voltar/avançar do navegador)
-    if (value !== lastValue) {
-        setLastValue(value)
-        setText(value)
-    }
-
-    useEffect(() => {
-        if (text === value) return
-        const timer = setTimeout(() => onCommit(text), 300)
-        return () => clearTimeout(timer)
-    }, [text]) // eslint-disable-line react-hooks/exhaustive-deps
-
-    return <Input {...props} value={text} onChange={(e) => setText(e.target.value)} />
+/** Páginas visíveis: sempre todas (o catálogo tem poucas), com limite de segurança. */
+function pageNumbers(total: number) {
+  return Array.from({ length: Math.min(total, 7) }, (_, i) => i + 1)
 }
 
 export function HomePage() {
-    const search = route.useSearch()
-    const navigate = route.useNavigate()
-    const { data, isPending, isError, error, refetch, isFetching, isPlaceholderData } = useQuery({
-        ...nftListOptions(search),
-        placeholderData: keepPreviousData, // mantém a lista anterior enquanto carrega a nova
-    })
+  const search = route.useSearch()
+  const navigate = route.useNavigate()
+  const home = useQuery(homeOptions)
+  const facets = useQuery(facetsOptions)
+  const { data, isPending, isError, error, refetch, isFetching } = useQuery({
+    ...nftListOptions(search),
+    placeholderData: keepPreviousData, // mantém a lista anterior enquanto carrega a nova
+  })
 
-    const hasFilters = !!(search.search || search.category || search.minPrice || search.maxPrice)
+  const hasFilters = !!(
+    search.search ||
+    search.category ||
+    search.network ||
+    search.tab ||
+    search.minPrice ||
+    search.maxPrice
+  )
 
-    function update(patch: Partial<NftQuery>) {
-        navigate({ search: (prev) => ({ ...prev, ...patch, page: undefined }) })
-    }
-    function goToPage(page: number) {
-        navigate({ search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }) })
-    }
+  /** Qualquer mudança de filtro volta para a página 1. */
+  function update(patch: Partial<NftQuery>) {
+    navigate({ search: (prev) => ({ ...prev, ...patch, page: undefined }), resetScroll: false })
+  }
+  function goToPage(page: number) {
+    navigate({ search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }), resetScroll: false })
+    document.getElementById('catalogo')?.scrollIntoView({ block: 'start' })
+  }
 
-    const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
-    const page = search.page ?? 1
+  const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize || PAGE_SIZE)) : 1
+  const page = search.page ?? 1
+  const activeTab = search.tab
 
-    return (
-        <main className="mx-auto max-w-6xl p-6">
-            <h1 className="mb-4 text-2xl font-bold">Explorar NFTs</h1>
+  return (
+    <main className="mx-auto w-full max-w-[1248px] px-6 pb-4">
+      <h1 className="sr-only">Kurio, mercado de NFTs</h1>
+      {home.data && <Hero slides={home.data.hero} />}
 
-            <form
-                role="search"
-                onSubmit={(e) => e.preventDefault()}
-                className="mb-6 flex flex-wrap items-end gap-3"
-            >
-                <label className="flex flex-col gap-1 text-sm">
-                    Buscar
-                    <DebouncedInput
-                        type="search"
-                        placeholder="Nome, coleção ou criador"
-                        value={search.search ?? ''}
-                        onCommit={(v) => update({ search: v || undefined })}
-                        className="w-64"
-                    />
-                </label>
+      <div id="catalogo" className="mt-24 grid scroll-mt-6 gap-12 lg:grid-cols-[310px_1fr]">
+        <aside aria-label="Filtros" className="space-y-6">
+          <FiltersSidebar
+            facets={facets.data}
+            category={search.category}
+            network={search.network}
+            minPrice={search.minPrice}
+            maxPrice={search.maxPrice}
+            onCategory={(category) => update({ category })}
+            onNetwork={(network) => update({ network })}
+            onPrice={(minPrice, maxPrice) => update({ minPrice, maxPrice })}
+          />
+          {home.data && <FeaturedCard initial={home.data.featured} image={home.data.featuredImage} />}
+        </aside>
 
-                <label className="flex flex-col gap-1 text-sm">
-                    Categoria
-                    <select
-                        className={selectClass}
-                        value={search.category ?? ''}
-                        onChange={(e) => update({ category: e.target.value || undefined })}
-                    >
-                        <option value="">Todas</option>
-                        {CATEGORIES.map(([value, label]) => (
-                            <option key={value} value={value}>
-                                {label}
-                            </option>
-                        ))}
-                    </select>
-                </label>
+        <section aria-label="Catálogo" aria-busy={isFetching}>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div role="group" aria-label="Seções do catálogo" className="flex flex-wrap gap-6">
+              {TABS.map(([tab, label]) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={activeTab === tab}
+                  onClick={() => update({ tab })}
+                  className={`border-b-2 py-2 text-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${activeTab === tab ? 'border-brand-text text-brand-text' : 'border-transparent text-sand hover:text-cream'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <label className="relative flex items-center gap-2 text-[15px] text-sand">
+              Ordenar por:
+              <select
+                value={search.sort ?? 'recent'}
+                onChange={(e) => update({ sort: e.target.value as NftQuery['sort'] })}
+                className="h-9 cursor-pointer appearance-none rounded-md bg-transparent pr-7 text-[15px] text-brand-text focus-visible:outline-2 focus-visible:outline-brand"
+              >
+                {SORTS.map(([value, label]) => (
+                  <option key={value} value={value} className="bg-surface text-cream">
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-1 size-4 text-brand-text" aria-hidden="true" />
+            </label>
+          </div>
 
-                <label className="flex flex-col gap-1 text-sm">
-                    Preço mín. (ETH)
-                    <DebouncedInput
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        inputMode="decimal"
-                        value={search.minPrice ?? ''}
-                        onCommit={(v) => update({ minPrice: v || undefined })}
-                        className="w-28"
-                    />
-                </label>
+          {search.search && (
+            <p className="mt-4 flex items-center gap-2 text-sm text-sand">
+              Busca:
+              <button
+                type="button"
+                onClick={() => update({ search: undefined })}
+                aria-label={`Remover busca ${search.search}`}
+                className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-3 py-1 text-brand-text focus-visible:outline-2 focus-visible:outline-brand"
+              >
+                {search.search}
+                <X className="size-3" aria-hidden="true" />
+              </button>
+            </p>
+          )}
 
-                <label className="flex flex-col gap-1 text-sm">
-                    Preço máx. (ETH)
-                    <DebouncedInput
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        inputMode="decimal"
-                        value={search.maxPrice ?? ''}
-                        onCommit={(v) => update({ maxPrice: v || undefined })}
-                        className="w-28"
-                    />
-                </label>
+          <p role="status" className="sr-only">
+            {data ? `${data.total} ${data.total === 1 ? 'resultado' : 'resultados'}` : 'Carregando'}
+          </p>
 
-                <label className="flex flex-col gap-1 text-sm">
-                    Ordenar
-                    <select
-                        className={selectClass}
-                        value={search.sort ?? 'recent'}
-                        onChange={(e) => update({ sort: e.target.value as NftQuery['sort'] })}
-                    >
-                        {SORTS.map(([value, label]) => (
-                            <option key={value} value={value}>
-                                {label}
-                            </option>
-                        ))}
-                    </select>
-                </label>
+          {isError && !data ? (
+            <div role="alert" className="mt-6 rounded-lg bg-surface p-6 text-cream">
+              <p>Não foi possível carregar os NFTs. {error instanceof Error ? error.message : ''}</p>
+              <button
+                type="button"
+                onClick={() => refetch()}
+                className="mt-4 h-9 rounded-md bg-brand px-4 text-sm font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream"
+              >
+                Tentar de novo
+              </button>
+            </div>
+          ) : isPending ? (
+            <ul aria-hidden="true" className="mt-6 grid grid-cols-2 gap-8 lg:grid-cols-3">
+              {Array.from({ length: PAGE_SIZE }, (_, i) => (
+                <li key={i} className="h-[360px] animate-pulse rounded-lg bg-surface" />
+              ))}
+            </ul>
+          ) : data.items.length === 0 ? (
+            <div className="mt-6 rounded-lg bg-surface p-6 text-cream">
+              <p>Nenhum NFT encontrado com esses filtros.</p>
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate({ search: {}, resetScroll: false })
+                  }
+                  className="mt-4 h-9 rounded-md bg-brand px-4 text-sm font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream"
+                >
+                  Limpar filtros
+                </button>
+              )}
+            </div>
+          ) : (
+            <ul className={`mt-6 grid grid-cols-2 gap-8 lg:grid-cols-3 ${isFetching ? 'opacity-70' : ''}`}>
+              {data.items.map((nft) => (
+                <NftCard key={nft.id} nft={nft} />
+              ))}
+            </ul>
+          )}
 
-                {hasFilters && (
-                    <Button type="button" variant="outline" onClick={() => navigate({ search: {} })}>
-                        Limpar filtros
-                    </Button>
-                )}
-            </form>
+          {data && totalPages > 1 && (
+            <nav aria-label="Paginação" className="mt-10 flex items-center justify-end gap-2">
+              <p className="sr-only">
+                Página {page} de {totalPages}
+              </p>
+              {page > 1 && (
+                <button
+                  type="button"
+                  aria-label="Página anterior"
+                  onClick={() => goToPage(page - 1)}
+                  className="grid size-10 place-items-center rounded-md bg-surface text-brand-text focus-visible:outline-2 focus-visible:outline-brand"
+                >
+                  <ChevronLeft className="size-4" aria-hidden="true" />
+                </button>
+              )}
+              {pageNumbers(totalPages).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-label={`Ir para a página ${n}`}
+                  aria-current={n === page ? 'page' : undefined}
+                  onClick={() => goToPage(n)}
+                  className={`size-10 rounded-md text-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${n === page ? 'bg-brand-text font-bold text-ink' : 'bg-surface text-brand-text hover:bg-surface-2'}`}
+                >
+                  {n}
+                </button>
+              ))}
+              {page < totalPages && (
+                <button
+                  type="button"
+                  aria-label="Próxima página"
+                  onClick={() => goToPage(page + 1)}
+                  className="grid size-10 place-items-center rounded-md bg-surface text-brand-text focus-visible:outline-2 focus-visible:outline-brand"
+                >
+                  <ChevronRight className="size-4" aria-hidden="true" />
+                </button>
+              )}
+            </nav>
+          )}
+        </section>
+      </div>
 
-            {isPending && (
-                <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4" aria-busy="true">
-                    {Array.from({ length: 8 }, (_, i) => (
-                        <li key={i} className="aspect-[3/4] animate-pulse rounded-xl bg-white/10" />
-                    ))}
-                </ul>
-            )}
-
-            {isError && (
-                <div role="alert" className="rounded-lg border border-red-600 p-4">
-                    <p className="mb-3">Não foi possível carregar os NFTs: {error.message}</p>
-                    <Button onClick={() => refetch()}>Tentar de novo</Button>
-                </div>
-            )}
-
-            {data && (
-                <>
-                    <p aria-live="polite" className="mb-3 text-sm opacity-70">
-                        {data.total} resultado(s){isFetching && isPlaceholderData ? ' · atualizando…' : ''}
-                    </p>
-
-                    {data.items.length === 0 ? (
-                        <div className="rounded-lg border p-6 text-center">
-                            <p className="mb-3">Nenhum NFT encontrado com esses filtros.</p>
-                            <Button variant="outline" onClick={() => navigate({ search: {} })}>
-                                Limpar filtros
-                            </Button>
-                        </div>
-                    ) : (
-                        <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-                            {data.items.map((nft) => (
-                                <NftCard key={nft.id} nft={nft} />
-                            ))}
-                        </ul>
-                    )}
-
-                    {totalPages > 1 && (
-                        <nav aria-label="Paginação" className="mt-6 flex items-center justify-center gap-4">
-                            <Button variant="outline" disabled={page <= 1} onClick={() => goToPage(page - 1)}>
-                                Anterior
-                            </Button>
-                            <span className="text-sm">
-                                Página {page} de {totalPages}
-                            </span>
-                            <Button
-                                variant="outline"
-                                disabled={page >= totalPages}
-                                onClick={() => goToPage(page + 1)}
-                            >
-                                Próxima
-                            </Button>
-                        </nav>
-                    )}
-                </>
-            )}
-        </main>
-    )
+      {home.data && (
+        <div className="mt-24 space-y-24">
+          <Promos promos={home.data.promos} />
+          <Articles articles={home.data.articles} />
+        </div>
+      )}
+    </main>
+  )
 }

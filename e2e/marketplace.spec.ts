@@ -9,25 +9,38 @@ import {
     waitLive,
 } from './helpers'
 
-test('catálogo lista 12 NFTs por página e pagina', async ({ page }) => {
+test('catálogo lista 9 NFTs por página e pagina', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(12)
-    await expect(page.getByText('36 resultado(s)')).toBeVisible()
+    await expect(page.getByTestId('nft-card')).toHaveCount(9)
+    await expect(page.getByText('36 resultados')).toBeVisible()
 
-    await page.getByRole('button', { name: 'Próxima' }).click()
+    await page.getByRole('button', { name: 'Próxima página' }).click()
     await expect(page).toHaveURL(/page=2/)
-    await expect(page.getByText('Página 2 de 3')).toBeVisible()
+    await expect(page.getByText('Página 2 de 4')).toBeVisible()
 })
 
 test('busca fica na URL e sobrevive ao recarregar', async ({ page }) => {
     await page.goto('/')
-    await page.getByLabel('Buscar').fill('aurora')
-    await expect(page).toHaveURL(/search=aurora/)
-    await expect(page.getByText('4 resultado(s)')).toBeVisible()
+    await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+    await page.getByLabel('Buscar NFTs').fill('golden')
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/search=golden/)
+    await expect(page.getByText('3 resultados')).toBeVisible()
 
     await page.reload()
-    await expect(page.getByLabel('Buscar')).toHaveValue('aurora')
-    await expect(page.getByText('4 resultado(s)')).toBeVisible()
+    await expect(page.getByText('3 resultados')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Remover busca golden' })).toBeVisible()
+})
+
+test('filtros de coleção e seções do catálogo atualizam a lista', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: /^Música/ }).click()
+    await expect(page).toHaveURL(/category=music/)
+    await expect(page.getByText('4 resultados')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Em alta' }).click()
+    await expect(page).toHaveURL(/tab=trending/)
+    await expect(page.getByRole('button', { name: 'Em alta' })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('login com senha errada mostra o erro no campo', async ({ page }) => {
@@ -70,8 +83,10 @@ test('compra completa com cupom e isolamento entre usuários', async ({ page }) 
     await page.getByRole('button', { name: 'Confirmar compra' }).click()
     await expect(page.getByRole('heading', { name: 'Recibo do pedido' })).toBeVisible()
     await expect(page.getByRole('status').filter({ hasText: 'Confirmado' })).toBeVisible()
-    await expect(page.getByText('0.365 ETH')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Carrinho', exact: true })).toBeVisible() // carrinho zerou
+    await expect(page.getByText('0.365 ETH')).toBeVisible()  // carrinho zerou: o ícone do cabeçalho volta ao nome simples (sem "N itens")
+    await expect(
+        page.getByRole('banner').getByRole('link', { name: 'Carrinho', exact: true }),
+    ).toBeVisible()
 
     // isolamento: outro usuário não enxerga o pedido nem o carrinho
     const orderUrl = page.url()

@@ -1,30 +1,48 @@
 import { Link } from '@tanstack/react-router'
 import type { Nft } from '@/api/types'
 import { FavoriteButton } from '@/features/favorites/FavoriteButton'
-import { isSoldOut, lowestPrice } from './price'
+import { isSoldOut, lowestEdition } from './price'
 
 export function NftCard({ nft }: { nft: Nft }) {
-    const soldOut = isSoldOut(nft)
-    return (
-        <li className="relative overflow-hidden rounded-xl border">
-            <Link to="/nft/$id" params={{ id: nft.id }} className="block">
-                <img
-                    src={nft.image}
-                    alt={nft.name}
-                    loading="lazy"
-                    className={`aspect-square w-full object-cover ${soldOut ? 'opacity-50' : ''}`}
-                />
-                <div className="p-3">
-                    <h2 className="font-semibold">{nft.name}</h2>
-                    <p className="text-sm opacity-70">{nft.collection}</p>
-                    <p className="mt-2 text-sm">
-                        {soldOut ? 'Esgotado' : `A partir de ${lowestPrice(nft)} ETH`}
-                    </p>
-                </div>
-            </Link>
-            <div className="absolute right-2 top-2">
-                <FavoriteButton nftId={nft.id} name={nft.name} />
-            </div>
-        </li>
-    )
+  const soldOut = isSoldOut(nft)
+  const edition = lowestEdition(nft)
+  return (
+    <li data-testid="nft-card" className="relative">
+      <Link
+        to="/nft/$id"
+        params={{ id: nft.id }}
+        className="group block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      >
+        <div className="rounded-lg bg-surface px-[5px] py-6">
+          <img
+            src={nft.image}
+            alt={nft.name}
+            width={250}
+            height={250}
+            loading="lazy"
+            className={`aspect-square w-full rounded-lg object-cover transition-transform group-hover:scale-[1.02] ${soldOut ? 'opacity-50' : ''}`}
+          />
+        </div>
+        <h3 className="mt-3 text-base text-cream">{nft.name}</h3>
+        <p className="mt-1 flex items-baseline gap-2">
+          {soldOut ? (
+            <span className="text-lg font-bold text-sand">Esgotado</span>
+          ) : (
+            <>
+              <span className="text-lg font-bold text-brand-text">{edition.price} ETH</span>
+              {edition.originalPrice && (
+                <span className="text-sm text-sand-old line-through">
+                  <span className="sr-only">Preço anterior </span>
+                  {edition.originalPrice} ETH
+                </span>
+              )}
+            </>
+          )}
+        </p>
+      </Link>
+      <div className="absolute right-3 top-3">
+        <FavoriteButton nftId={nft.id} name={nft.name} />
+      </div>
+    </li>
+  )
 }
