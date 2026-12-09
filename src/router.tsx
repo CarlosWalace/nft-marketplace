@@ -8,11 +8,30 @@ import {
 } from '@tanstack/react-router'
 import { sessionOptions } from '@/api/auth'
 import { setSessionExpiredHandler } from '@/api/client'
+import type { NftQuery } from '@/api/types'
 import { Header } from '@/components/Header'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { HomePage } from '@/features/catalog/HomePage'
+import { NftDetailPage } from '@/features/catalog/NftDetailPage'
 import { queryClient } from '@/lib/query-client'
 import { setSessionUser } from '@/lib/session-cache'
+
+const SORTS = ['price_asc', 'price_desc', 'name', 'recent'] as const
+/** O parser da URL transforma "123" em número: aceitamos string ou número. */
+const str = (v: unknown) =>
+    typeof v === 'number' ? String(v) : typeof v === 'string' && v !== '' ? v : undefined
+
+/** Rota que exige sessão: sem login, vai para /login lembrando o destino. */
+const requireSession = async ({
+    context,
+    location,
+}: {
+    context: { queryClient: QueryClient }
+    location: { href: string }
+}) => {
+    const user = await context.queryClient.ensureQueryData(sessionOptions)
+    if (!user) throw redirect({ to: '/login', search: { redirect: location.href } })
+}
 
 const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
     component: () => (
@@ -27,7 +46,24 @@ const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
 const homeRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/',
+    validateSearch: (s: Record<string, unknown>): NftQuery => {
+        const page = Math.floor(Number(s.page))
+        return {
+            search: str(s.search),
+            category: str(s.category),
+            minPrice: str(s.minPrice),
+            maxPrice: str(s.maxPrice),
+            sort: SORTS.find((x) => x === s.sort),
+            page: page > 1 ? page : undefined,
+        }
+    },
     component: HomePage,
+})
+
+const nftRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/nft/$id',
+    component: NftDetailPage,
 })
 
 const loginRoute = createRoute({
@@ -43,21 +79,31 @@ const loginRoute = createRoute({
 const registerRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/cadastro',
-    component: () => <p className="p-8">Tela de cadastro (próximo passo)</p>,
+    component: () => <p className="p-8">Cadastro indisponível nesta versão. Use as contas demo.</p>,
 })
 
-/** Rota privada: sem sessão, vai para o login lembrando o destino. */
+const cartRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/carrinho',
+    beforeLoad: requireSession,
+    component: () => <p className="p-8">Carrinho (próximo passo)</p>,
+})
+
 const profileRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/perfil',
-    beforeLoad: async ({ context, location }) => {
-        const user = await context.queryClient.ensureQueryData(sessionOptions)
-        if (!user) throw redirect({ to: '/login', search: { redirect: location.href } })
-    },
+    beforeLoad: requireSession,
     component: () => <p className="p-8">Área privada do colecionador</p>,
 })
 
-const routeTree = rootRoute.addChildren([homeRoute, loginRoute, registerRoute, profileRoute])
+const routeTree = rootRoute.addChildren([
+    homeRoute,
+    nftRoute,
+    loginRoute,
+    registerRoute,
+    cartRoute,
+    profileRoute,
+])
 
 export const router = createRouter({ routeTree, context: { queryClient } })
 
