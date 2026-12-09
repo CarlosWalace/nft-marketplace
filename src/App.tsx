@@ -1,8 +1,9 @@
-import '@/index.css'
+import { Button } from '@/components/ui/button'
+
 export default function App() {
   return (
-    <h1 className="m-8 rounded-lg bg-yellow-300 p-8 text-3xl font-bold text-red-600">
-      Tailwind ok
-    </h1>
+    <div className="p-8">
+      <Button>shadcn ok</Button>
+    </div>
   )
 }
