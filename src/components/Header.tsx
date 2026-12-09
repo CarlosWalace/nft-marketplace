@@ -3,9 +3,26 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { logout, sessionOptions } from '@/api/auth'
 import { cartOptions } from '@/api/shop'
 import { Button } from '@/components/ui/button'
+import { useRealtimeStatus, useRealtimeSync } from '@/realtime/hooks'
 import { setSessionUser } from '@/lib/session-cache'
 
+function LiveBadge() {
+    const status = useRealtimeStatus()
+    const label =
+        status === 'connected' ? 'Ao vivo' : status === 'connecting' ? 'Conectando…' : 'Reconectando…'
+    return (
+        <span role="status" className="flex items-center gap-1.5 text-xs opacity-80">
+            <span
+                aria-hidden="true"
+                className={`size-2 rounded-full ${status === 'connected' ? 'bg-green-500' : 'bg-amber-500'}`}
+            />
+            {label}
+        </span>
+    )
+}
+
 export function Header() {
+    useRealtimeSync()
     const queryClient = useQueryClient()
     const navigate = useNavigate()
     const { data: user } = useQuery(sessionOptions)
@@ -28,23 +45,25 @@ export function Header() {
                 <>
                     <Link to="/carrinho">Carrinho{count > 0 ? ` (${count})` : ''}</Link>
                     <Link to="/perfil">Perfil</Link>
-                    <span className="ml-auto text-sm">Olá, {user.name}</span>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={logoutMutation.isPending}
-                        onClick={() => logoutMutation.mutate()}
-                    >
-                        Sair
-                    </Button>
+                    <span className="ml-auto flex items-center gap-4">
+                        <LiveBadge />
+                        <span className="text-sm">Olá, {user.name}</span>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={logoutMutation.isPending}
+                            onClick={() => logoutMutation.mutate()}
+                        >
+                            Sair
+                        </Button>
+                    </span>
                 </>
             ) : (
-                <>
-                    <Link to="/login" className="ml-auto">
-                        Entrar
-                    </Link>
+                <span className="ml-auto flex items-center gap-4">
+                    <LiveBadge />
+                    <Link to="/login">Entrar</Link>
                     <Link to="/cadastro">Cadastrar</Link>
-                </>
+                </span>
             )}
         </nav>
     )
