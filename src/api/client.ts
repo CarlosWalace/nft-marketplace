@@ -1,4 +1,5 @@
 import axios, { AxiosError } from 'axios'
+import { clearToken, getToken } from '@/lib/auth-token'
 import type { ApiError } from './types'
 
 export const api = axios.create({
@@ -20,12 +21,30 @@ export class ApiRequestError extends Error {
     }
 }
 
-/** Transforma qualquer falha do Axios em ApiRequestError. */
+/** A aplicação registra aqui o que fazer quando a sessão expira (ex.: ir para o login). */
+let onSessionExpired: (() => void) | null = null
+export function setSessionExpiredHandler(handler: (() => void) | null) {
+    onSessionExpired = handler
+}
+
+// Envia o token em toda requisição.
+api.interceptors.request.use((config) => {
+    const token = getToken()
+    if (token) config.headers.Authorization = `Bearer ${token}`
+    return config
+})
+
 api.interceptors.response.use(
     (response) => response,
     (error: AxiosError<ApiError>) => {
-        if (error.response?.data?.code) {
-            return Promise.reject(new ApiRequestError(error.response.data, error.response.status))
+        const data = error.response?.data
+        if (data?.code) {
+            // 401 com token guardado = sessão expirada ou inválida
+            if (data.code === 'unauthenticated' && getToken()) {
+                clearToken()
+                onSessionExpired?.()
+            }
+            return Promise.reject(new ApiRequestError(data, error.response?.status))
         }
         // Sem resposta (queda de conexão, timeout) ou corpo inesperado: falha transitória.
         return Promise.reject(
