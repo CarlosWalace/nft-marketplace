@@ -1,0 +1,122 @@
+import { expect, test } from '@playwright/test'
+import {
+    ALICE,
+    BRUNO,
+    dropConnection,
+    login,
+    replayStale,
+    setStock,
+    waitLive,
+} from './helpers'
+
+test('catálogo lista 12 NFTs por página e pagina', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(12)
+    await expect(page.getByText('36 resultado(s)')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Próxima' }).click()
+    await expect(page).toHaveURL(/page=2/)
+    await expect(page.getByText('Página 2 de 3')).toBeVisible()
+})
+
+test('busca fica na URL e sobrevive ao recarregar', async ({ page }) => {
+    await page.goto('/')
+    await page.getByLabel('Buscar').fill('aurora')
+    await expect(page).toHaveURL(/search=aurora/)
+    await expect(page.getByText('4 resultado(s)')).toBeVisible()
+
+    await page.reload()
+    await expect(page.getByLabel('Buscar')).toHaveValue('aurora')
+    await expect(page.getByText('4 resultado(s)')).toBeVisible()
+})
+
+test('login com senha errada mostra o erro no campo', async ({ page }) => {
+    await page.goto('/login')
+    await page.getByLabel('E-mail').fill(ALICE.email)
+    await page.getByLabel('Senha').fill('senha-errada')
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+    await expect(page.getByText('E-mail ou senha inválidos.')).toBeVisible()
+})
+
+test('rota privada redireciona ao login e retoma o destino', async ({ page }) => {
+    await page.goto('/carrinho')
+    await expect(page).toHaveURL(/\/login\?redirect=%2Fcarrinho/)
+
+    await page.getByLabel('E-mail').fill(ALICE.email)
+    await page.getByLabel('Senha').fill(ALICE.password)
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+
+    await expect(page).toHaveURL(/\/carrinho$/)
+    await expect(page.getByRole('heading', { name: 'Carrinho' })).toBeVisible()
+})
+
+test('compra completa com cupom e isolamento entre usuários', async ({ page }) => {
+    await login(page, ALICE)
+
+    // adiciona ao carrinho
+    await page.goto('/nft/nft-2')
+    await page.getByRole('button', { name: 'Adicionar ao carrinho' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'Adicionado ao carrinho' })).toBeVisible()
+    await page.getByRole('link', { name: 'Ver carrinho' }).click()
+
+    // cupom: 0.40 - 10% + taxa 0.005 = 0.365
+    await page.getByLabel('Cupom de desconto').fill('WELCOME10')
+    await page.getByRole('button', { name: 'Aplicar' }).click()
+    await expect(page.getByText('Cupom WELCOME10 aplicado.')).toBeVisible()
+    await expect(page.getByText('0.365 ETH')).toBeVisible()
+
+    // checkout e recibo
+    await page.getByRole('link', { name: 'Finalizar compra' }).click()
+    await page.getByRole('button', { name: 'Confirmar compra' }).click()
+    await expect(page.getByRole('heading', { name: 'Recibo do pedido' })).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'Confirmado' })).toBeVisible()
+    await expect(page.getByText('0.365 ETH')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Carrinho', exact: true })).toBeVisible() // carrinho zerou
+
+    // isolamento: outro usuário não enxerga o pedido nem o carrinho
+    const orderUrl = page.url()
+    await page.getByRole('button', { name: 'Sair' }).click()
+    await login(page, BRUNO)
+    await page.goto(orderUrl)
+    await expect(page.getByText('Pedido não encontrado.')).toBeVisible()
+    await page.goto('/carrinho')
+    await expect(page.getByText('Seu carrinho está vazio.')).toBeVisible()
+})
+
+test('estoque esgotado chega ao vivo e eventos antigos são ignorados', async ({ page }) => {
+    await page.goto('/nft/nft-2')
+    // espera a ficha carregar ANTES de mexer no estoque (senão ela já nasce com o estoque novo)
+    await expect(page.getByRole('button', { name: 'Adicionar ao carrinho' })).toBeVisible()
+    await waitLive(page)
+
+    await setStock(page, 'nft-2', '2-standard', 0)
+    await expect(page.getByText('Esgotada')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Esgotado' })).toBeDisabled()
+
+    // evento antigo (versão menor, estoque 99) não pode desfazer o estado
+    await replayStale(page, 'nft-2')
+    await page.waitForTimeout(500)
+    await expect(page.getByText('99 disponível(is)')).toHaveCount(0)
+    await expect(page.getByText('Esgotada')).toBeVisible()
+})
+
+test('interface converge depois de uma queda de conexão', async ({ page }) => {
+    await page.goto('/nft/nft-3')
+    await expect(page.getByRole('button', { name: 'Adicionar ao carrinho' })).toBeVisible()
+    await waitLive(page)
+
+    await dropConnection(page)
+    await setStock(page, 'nft-3', '3-standard', 0)
+
+    // se o evento se perdeu na queda, a reconexão ressincroniza com a API
+    await expect(page.getByText('Esgotada')).toBeVisible({ timeout: 15_000 })
+    await waitLive(page)
+})
+
+test('erro da API mostra mensagem e botão de tentar de novo', async ({ page }) => {
+    await page.goto('/?scenario=error')
+    await expect(page.getByRole('alert')).toContainText('Não foi possível carregar os NFTs', {
+        timeout: 20_000,
+    })
+    await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible()
+})
