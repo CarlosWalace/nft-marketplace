@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import { queryClient } from './lib/query-client'
 import { router } from './router'
+import '@fontsource-variable/roboto-mono'
 
 /** Mocks ligados por padrão; para desligar: VITE_ENABLE_MOCKS=false */
 async function enableMocking() {

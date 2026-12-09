@@ -1,0 +1,37 @@
+@theme {
+    --color-ink: #140d0a;
+    --color-surface: #241612;
+    --color-surface-2: #38220f;
+    --color-brand: #d28a4c;
+    --color-cream: #f5f1eb;
+    --color-muted: #ac9373;
+    --font-mono: 'Roboto Mono Variable', ui-monospace, monospace;
+    --font-sans: 'Roboto Mono Variable', ui-monospace, monospace;
+}
+
+/* Faz os componentes do shadcn herdarem o tema do Kurio */
+:root {
+    --background: #140d0a;
+    --foreground: #f5f1eb;
+    --card: #241612;
+    --card-foreground: #f5f1eb;
+    --popover: #241612;
+    --popover-foreground: #f5f1eb;
+    --primary: #d28a4c;
+    --primary-foreground: #140d0a;
+    --secondary: #38220f;
+    --secondary-foreground: #f5f1eb;
+    --muted: #241612;
+    --muted-foreground: #ac9373;
+    --accent: #38220f;
+    --accent-foreground: #f5f1eb;
+    --border: #38220f;
+    --input: #38220f;
+    --ring: #d28a4c;
+}
+
+body {
+    background-color: var(--color-ink);
+    color: var(--color-cream);
+    font-family: var(--font-mono);
+}
