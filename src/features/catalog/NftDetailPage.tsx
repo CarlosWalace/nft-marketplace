@@ -9,7 +9,8 @@ import { cartKey, cartOptions, setCartItem } from '@/api/shop'
 import type { Nft } from '@/api/types'
 import { FavoriteButton } from '@/features/favorites/FavoriteButton'
 import { scrollToCatalog } from '@/lib/scroll'
-import { isSoldOut, lowestEdition } from './price'
+import { NftStrip } from './NftStrip'
+import { lowestEdition } from './price'
 
 const route = getRouteApi('/nft/$id')
 
@@ -383,42 +384,5 @@ function RelatedNfts({ current }: { current: Nft }) {
     .filter((n) => n.id !== current.id && n.collection === current.collection)
     .slice(0, 5)
 
-  if (related.length === 0) return null
-
-  return (
-    <section aria-labelledby="relacionados-titulo" className="mt-24">
-      <h2 id="relacionados-titulo" className="border-b border-brand/40 pb-2 text-lg font-bold text-brand-text">
-        Mais desta coleção
-      </h2>
-      <ul className="mt-8 grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5">
-        {related.map((n) => {
-          const soldOut = isSoldOut(n)
-          return (
-            <li key={n.id}>
-              <Link
-                to="/nft/$id"
-                params={{ id: n.id }}
-                className="group block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-              >
-                <div className="rounded-sm bg-surface p-4">
-                  <img
-                    src={n.image}
-                    alt={n.name}
-                    width={190}
-                    height={190}
-                    loading="lazy"
-                    className={`aspect-square w-full rounded-lg object-cover ${soldOut ? 'opacity-50' : ''}`}
-                  />
-                </div>
-                <p className="mt-2 text-sm text-cream">{n.name}</p>
-                <p className="text-sm font-bold text-brand-text">
-                  {soldOut ? 'Esgotado' : `${lowestEdition(n).price} ETH`}
-                </p>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-    </section>
-  )
+  return <NftStrip title="Mais desta coleção" items={related} />
 }
