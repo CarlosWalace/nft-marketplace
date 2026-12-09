@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { LogIn, Search, ShoppingCart, X } from 'lucide-react'
 import { logout, sessionOptions } from '@/api/auth'
 import { cartOptions } from '@/api/shop'
@@ -33,6 +33,8 @@ export function Header() {
   useRealtimeSync()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const onMarket = pathname.startsWith('/nft/')
   const [searchOpen, setSearchOpen] = useState(false)
   const [term, setTerm] = useState('')
   const { data: user } = useQuery(sessionOptions)
@@ -87,8 +89,16 @@ export function Header() {
               </>
             )}
           </Link>
-          <button type="button" onClick={goToMarket} className={navLink}>
+          <button
+            type="button"
+            onClick={goToMarket}
+            aria-current={onMarket ? 'page' : undefined}
+            className={`${navLink} ${onMarket ? 'text-brand-text hover:text-brand-text' : ''}`}
+          >
             Mercado
+            {onMarket && (
+              <span aria-hidden="true" className="absolute inset-x-0 -bottom-[1px] h-0.5 bg-brand-text" />
+            )}
           </button>
           <button type="button" disabled title="Em breve" className={`${navLink} cursor-not-allowed opacity-60`}>
             Criadores
