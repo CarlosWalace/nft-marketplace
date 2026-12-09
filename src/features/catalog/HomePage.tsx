@@ -37,12 +37,20 @@ function DebouncedInput({
     'value' | 'onChange'
 >) {
     const [text, setText] = useState(value)
-    useEffect(() => setText(value), [value]) // acompanha mudanças vindas da URL
+    const [lastValue, setLastValue] = useState(value)
+
+    // Acompanha mudanças vindas da URL (limpar filtros, voltar/avançar do navegador)
+    if (value !== lastValue) {
+        setLastValue(value)
+        setText(value)
+    }
+
     useEffect(() => {
         if (text === value) return
         const timer = setTimeout(() => onCommit(text), 300)
         return () => clearTimeout(timer)
     }, [text]) // eslint-disable-line react-hooks/exhaustive-deps
+
     return <Input {...props} value={text} onChange={(e) => setText(e.target.value)} />
 }
 
