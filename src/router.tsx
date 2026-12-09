@@ -3,24 +3,21 @@ import {
     createRootRouteWithContext,
     createRoute,
     createRouter,
-    Link,
     Outlet,
     redirect,
 } from '@tanstack/react-router'
 import { sessionOptions } from '@/api/auth'
+import { setSessionExpiredHandler } from '@/api/client'
+import { Header } from '@/components/Header'
+import { LoginPage } from '@/features/auth/LoginPage'
 import { HomePage } from '@/features/catalog/HomePage'
 import { queryClient } from '@/lib/query-client'
-import { LoginPage } from '@/features/auth/LoginPage'
+import { setSessionUser } from '@/lib/session-cache'
 
 const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
     component: () => (
         <>
-            <nav className="flex gap-4 border-b p-4">
-                <Link to="/">Início</Link>
-                <Link to="/login">Login</Link>
-                <Link to="/cadastro">Cadastro</Link>
-                <Link to="/perfil">Perfil</Link>
-            </nav>
+            <Header />
             <Outlet />
         </>
     ),
@@ -36,9 +33,10 @@ const homeRoute = createRoute({
 const loginRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/login',
-    // `redirect` guarda a página de onde o usuário veio, para retomar o fluxo depois do login
-    validateSearch: (search: Record<string, unknown>): { redirect?: string } =>
-        typeof search.redirect === 'string' ? { redirect: search.redirect } : {},
+    validateSearch: (search: Record<string, unknown>): { redirect?: string; expired?: boolean } => ({
+        ...(typeof search.redirect === 'string' ? { redirect: search.redirect } : {}),
+        ...(search.expired === true || search.expired === 'true' ? { expired: true } : {}),
+    }),
     component: LoginPage,
 })
 
@@ -63,9 +61,17 @@ const routeTree = rootRoute.addChildren([homeRoute, loginRoute, registerRoute, p
 
 export const router = createRouter({ routeTree, context: { queryClient } })
 
-// Faz o TypeScript conhecer as rotas (links e parâmetros tipados)
 declare module '@tanstack/react-router' {
     interface Register {
         router: typeof router
     }
 }
+
+// Sessão expirada no meio do uso: limpa os dados e volta ao login, lembrando a página atual
+setSessionExpiredHandler(() => {
+    setSessionUser(queryClient, null)
+    router.navigate({
+        to: '/login',
+        search: { redirect: router.state.location.href, expired: true },
+    })
+})

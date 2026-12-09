@@ -42,7 +42,8 @@ api.interceptors.response.use(
             // 401 com token guardado = sessão expirada ou inválida
             if (data.code === 'unauthenticated' && getToken()) {
                 clearToken()
-                onSessionExpired?.()
+                // a consulta de sessão do próprio app só limpa o token, sem redirecionar
+                if (error.config?.url !== '/auth/session') onSessionExpired?.()
             }
             return Promise.reject(new ApiRequestError(data, error.response?.status))
         }

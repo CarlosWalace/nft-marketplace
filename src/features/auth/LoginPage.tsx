@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
-import { login, sessionKey } from '@/api/auth'
+import { login } from '@/api/auth'
 import { ApiRequestError } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { setSessionUser } from '@/lib/session-cache'
 
 const route = getRouteApi('/login')
 
@@ -17,7 +18,7 @@ function safeRedirect(path?: string): string {
 export function LoginPage() {
     const queryClient = useQueryClient()
     const router = useRouter()
-    const { redirect } = route.useSearch()
+    const { redirect, expired } = route.useSearch()
 
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
@@ -26,8 +27,7 @@ export function LoginPage() {
     const mutation = useMutation({
         mutationFn: login,
         onSuccess: (user) => {
-            queryClient.clear() // nada de dados de outro usuário no cache
-            queryClient.setQueryData(sessionKey, user)
+            setSessionUser(queryClient, user)
             router.history.push(safeRedirect(redirect))
         },
     })
@@ -53,6 +53,12 @@ export function LoginPage() {
     return (
         <main className="mx-auto max-w-sm p-8">
             <h1 className="mb-6 text-2xl font-bold">Entrar</h1>
+
+            {expired && (
+                <p role="status" className="mb-4 text-sm text-amber-700">
+                    Sua sessão expirou. Entre novamente para continuar.
+                </p>
+            )}
 
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
                 {generalError && (
@@ -103,7 +109,10 @@ export function LoginPage() {
             </form>
 
             <p className="mt-4 text-sm">
-                Não tem conta? <Link to="/cadastro" className="underline">Cadastre-se</Link>
+                Não tem conta?{' '}
+                <Link to="/cadastro" className="underline">
+                    Cadastre-se
+                </Link>
             </p>
         </main>
     )
