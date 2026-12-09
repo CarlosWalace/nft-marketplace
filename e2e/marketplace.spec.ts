@@ -77,7 +77,7 @@ test('compra completa com cupom e isolamento entre usuários', async ({ page }) 
   await page.getByLabel('Cupom de desconto').fill('WELCOME10')
   await page.getByRole('button', { name: 'Aplicar' }).click()
   await expect(page.getByText('Cupom WELCOME10 aplicado.')).toBeVisible()
-  await expect(page.getByText('0.365 ETH')).toBeVisible()
+  await expect(page.getByText('0.365 ETH').first()).toBeVisible()
 
   // checkout e recibo
   await page.getByRole('link', { name: 'Finalizar compra' }).click()
@@ -85,7 +85,7 @@ test('compra completa com cupom e isolamento entre usuários', async ({ page }) 
   await page.getByRole('button', { name: 'Confirmar compra' }).click()
   await expect(page.getByRole('heading', { name: 'Recibo do pedido' })).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: 'Confirmado' })).toBeVisible()
-  await expect(page.getByText('0.365 ETH')).toBeVisible()
+  await expect(page.getByText('0.365 ETH').first()).toBeVisible()
   // carrinho zerou: o ícone do cabeçalho volta ao nome simples (sem "N itens")
   await expect(
     page.getByRole('banner').getByRole('link', { name: 'Carrinho', exact: true }),

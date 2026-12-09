@@ -184,7 +184,8 @@ export function CheckoutPage() {
   const [rejected, setRejected] = useState(false)
 
   const mutation = useMutation({
-    mutationFn: () => createOrder({ coupon, idempotencyKey }),
+    mutationFn: () =>
+      createOrder({ coupon, wallet: form.walletType, network: form.network, idempotencyKey }),
     onSuccess: (order) => {
       if (order.status === 'rejected') {
         setRejected(true)

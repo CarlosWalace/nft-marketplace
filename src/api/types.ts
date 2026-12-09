@@ -127,6 +127,9 @@ export interface Order {
   quote: Quote // snapshot imutável do recibo
   txHash?: string
   version: number
+  createdAt?: string // ISO 8601
+  wallet?: string // tipo de carteira escolhido no pagamento
+  network?: string
 }
 
 export interface Wallet {
