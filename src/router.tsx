@@ -11,8 +11,11 @@ import { setSessionExpiredHandler } from '@/api/client'
 import type { NftQuery } from '@/api/types'
 import { Header } from '@/components/Header'
 import { LoginPage } from '@/features/auth/LoginPage'
+import { CartPage } from '@/features/cart/CartPage'
 import { HomePage } from '@/features/catalog/HomePage'
 import { NftDetailPage } from '@/features/catalog/NftDetailPage'
+import { CheckoutPage } from '@/features/checkout/CheckoutPage'
+import { OrderPage } from '@/features/checkout/OrderPage'
 import { queryClient } from '@/lib/query-client'
 import { setSessionUser } from '@/lib/session-cache'
 
@@ -86,7 +89,22 @@ const cartRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/carrinho',
     beforeLoad: requireSession,
-    component: () => <p className="p-8">Carrinho (próximo passo)</p>,
+    component: CartPage,
+})
+
+const checkoutRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/checkout',
+    beforeLoad: requireSession,
+    validateSearch: (s: Record<string, unknown>): { coupon?: string } => ({ coupon: str(s.coupon) }),
+    component: CheckoutPage,
+})
+
+const orderRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/pedido/$id',
+    beforeLoad: requireSession,
+    component: OrderPage,
 })
 
 const profileRoute = createRoute({
@@ -102,6 +120,8 @@ const routeTree = rootRoute.addChildren([
     loginRoute,
     registerRoute,
     cartRoute,
+    checkoutRoute,
+    orderRoute,
     profileRoute,
 ])
 
