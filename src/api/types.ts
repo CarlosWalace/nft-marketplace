@@ -91,3 +91,8 @@ export interface ApiError {
     message: string
     fields?: Record<string, string> // erros por campo (formulários)
 }
+
+export interface AuthResult {
+    user: User
+    token: string
+}
