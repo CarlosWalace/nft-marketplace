@@ -3,8 +3,19 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+/** Mocks ligados por padrão; para desligar: VITE_ENABLE_MOCKS=false */
+async function enableMocking() {
+  if (import.meta.env.VITE_ENABLE_MOCKS === 'false') return
+  const { initDb } = await import('./mocks/db')
+  const { worker } = await import('./mocks/browser')
+  await initDb()
+  await worker.start({ onUnhandledRequest: 'bypass' })
+}
+
+enableMocking().then(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+})
