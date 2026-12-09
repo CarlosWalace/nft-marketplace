@@ -9,12 +9,15 @@ import App from './App.tsx'
 async function enableMocking() {
   if (import.meta.env.VITE_ENABLE_MOCKS === 'false') return
   const { initDb } = await import('./mocks/db')
+  const { initScenario } = await import('./mocks/scenarios')
   const { worker } = await import('./mocks/browser')
   await initDb()
+  initScenario()
   await worker.start({ onUnhandledRequest: 'bypass' })
 }
 
 enableMocking().then(() => {
+
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
