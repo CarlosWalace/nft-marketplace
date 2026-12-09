@@ -10,6 +10,7 @@ import {
 import { sessionOptions } from '@/api/auth'
 import { HomePage } from '@/features/catalog/HomePage'
 import { queryClient } from '@/lib/query-client'
+import { LoginPage } from '@/features/auth/LoginPage'
 
 const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
     component: () => (
@@ -38,7 +39,7 @@ const loginRoute = createRoute({
     // `redirect` guarda a página de onde o usuário veio, para retomar o fluxo depois do login
     validateSearch: (search: Record<string, unknown>): { redirect?: string } =>
         typeof search.redirect === 'string' ? { redirect: search.redirect } : {},
-    component: () => <p className="p-8">Tela de login (próximo passo)</p>,
+    component: LoginPage,
 })
 
 const registerRoute = createRoute({
