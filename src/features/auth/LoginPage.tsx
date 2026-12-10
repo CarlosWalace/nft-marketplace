@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { getRouteApi, useRouter } from '@tanstack/react-router'
+import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
 import { Eye, EyeOff } from 'lucide-react'
 import { login } from '@/api/auth'
 import { ApiRequestError } from '@/api/client'
@@ -52,7 +52,19 @@ export function LoginPage() {
   }
 
   return (
-    <AuthModal active="login" intro="Entre para gerenciar sua carteira, coleção e perfil de criador." minHeight={600}>
+    <AuthModal
+      active="login"
+      intro="Entre para gerenciar sua carteira, coleção e perfil de criador."
+      minHeight={600}
+      mobileLink={
+        <>
+          Novo na Kurio?{' '}
+          <Link to="/cadastro" className="hover:text-brand-text">
+            Crie uma conta
+          </Link>
+        </>
+      }
+    >
       {expired && (
             <p role="status" className="mt-4 text-center text-xs text-brand-text">
               Sua sessão expirou. Entre novamente para continuar.
@@ -139,7 +151,7 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={mutation.isPending}
-              className="mt-3 h-11 w-full rounded-sm bg-brand font-bold text-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream disabled:opacity-60"
+              className="mt-3 h-11 w-full rounded-sm bg-brand font-bold max-md:h-[60px] max-md:rounded-xl text-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream disabled:opacity-60"
             >
               {mutation.isPending ? 'Entrando…' : 'Entrar'}
             </button>

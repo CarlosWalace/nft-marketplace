@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from '@tanstack/react-router'
+import { Link, useRouter } from '@tanstack/react-router'
 import { Eye, EyeOff } from 'lucide-react'
 import { register } from '@/api/auth'
 import { ApiRequestError } from '@/api/client'
@@ -79,6 +79,14 @@ export function RegisterPage() {
       active="register"
       intro="Crie seu perfil de colecionador e conecte uma carteira quando quiser."
       minHeight={656}
+      mobileLink={
+        <>
+          Já tem conta?{' '}
+          <Link to="/login" className="hover:text-brand-text">
+            Entrar
+          </Link>
+        </>
+      }
     >
       <form onSubmit={handleSubmit} noValidate className="mt-8 flex flex-col gap-3">
         {generalError && (
@@ -108,7 +116,7 @@ export function RegisterPage() {
         <button
           type="submit"
           disabled={mutation.isPending}
-          className="mt-3 h-11 w-full rounded-sm bg-brand font-bold text-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream disabled:opacity-60"
+          className="mt-3 h-11 w-full rounded-sm bg-brand font-bold max-md:h-[60px] max-md:rounded-xl text-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream disabled:opacity-60"
         >
           {mutation.isPending ? 'Criando conta…' : 'Criar conta'}
         </button>

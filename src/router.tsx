@@ -3,15 +3,12 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
-  Outlet,
   redirect,
 } from '@tanstack/react-router'
 import { sessionOptions } from '@/api/auth'
 import { setSessionExpiredHandler } from '@/api/client'
 import type { NftQuery } from '@/api/types'
-import { BottomNav } from '@/components/BottomNav'
-import { Footer } from '@/components/Footer'
-import { Header } from '@/components/Header'
+import { RootLayout } from '@/components/RootLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { CartPage } from '@/features/cart/CartPage'
@@ -43,23 +40,7 @@ const requireSession = async ({
 }
 
 const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  component: () => (
-    <>
-      <a
-        href="#conteudo"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-brand focus:px-4 focus:py-2 focus:font-bold focus:text-ink"
-      >
-        Pular para o conteúdo
-      </a>
-      <Header />
-      <div id="conteudo" tabIndex={-1} className="outline-none">
-        <Outlet />
-      </div>
-      <Footer />
-      <div aria-hidden="true" className="h-24 md:hidden" />
-      <BottomNav />
-    </>
-  ),
+  component: RootLayout,
   notFoundComponent: () => <p className="p-8">Página não encontrada.</p>,
 })
 

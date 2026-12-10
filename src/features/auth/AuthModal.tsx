@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { X } from 'lucide-react'
 
 export const authField =
-  'h-10 w-full rounded-sm border border-brand/30 bg-transparent px-4 text-sm text-cream placeholder:text-sand-dim focus:border-brand focus:outline-none aria-[invalid=true]:border-destructive'
+  'h-10 w-full rounded-sm border border-brand/30 bg-transparent px-4 text-sm text-cream placeholder:text-sand-dim focus:border-brand focus:outline-none aria-[invalid=true]:border-destructive max-md:h-12 max-md:rounded-xl'
 
 function GoogleIcon() {
   return (
@@ -31,7 +31,7 @@ function Social({ icon, children }: { icon: ReactNode; children: ReactNode }) {
       aria-disabled="true"
       title="Indisponível nesta versão"
       onClick={(e) => e.preventDefault()}
-      className="flex h-10 w-full cursor-not-allowed items-center justify-center gap-3 rounded-sm border border-brand/20 text-xs font-bold text-sand"
+      className="flex h-10 w-full cursor-not-allowed items-center justify-center gap-3 rounded-sm border border-brand/20 text-xs font-bold text-sand max-md:rounded-lg"
     >
       {icon}
       {children}
@@ -44,32 +44,38 @@ export function AuthModal({
   active,
   intro,
   minHeight,
+  mobileLink,
   children,
 }: {
   active: 'login' | 'register'
   intro: string
   minHeight: number
+  /** Só no mobile (Figma): convite para a outra tela, no pé da página. */
+  mobileLink: ReactNode
   children: ReactNode
 }) {
-  const on = 'text-xl font-bold text-brand-text'
-  const off = 'text-xl font-bold text-cream hover:text-brand-text'
+  const on = 'text-xl font-bold text-brand-text max-md:text-cream'
+  const off = 'text-xl font-bold text-cream hover:text-brand-text max-md:hidden'
   return (
-    <main className="mx-auto w-full max-w-[1248px] px-6 py-10">
+    <main className="mx-auto w-full max-w-[1248px] px-6 py-10 max-md:p-0">
       <section
         aria-labelledby="auth-titulo"
-        style={{ minHeight }}
-        className="relative mx-auto flex w-full max-w-[500px] flex-col rounded-lg bg-surface pb-[10px]"
+        style={{ '--auth-h': `${minHeight}px` } as React.CSSProperties}
+        className="relative mx-auto flex min-h-[var(--auth-h)] w-full max-w-[500px] flex-col rounded-lg bg-surface pb-[10px] max-md:min-h-[calc(100dvh-1rem)] max-md:rounded-none max-md:bg-transparent max-md:pb-6"
       >
         <Link
           to="/"
           aria-label="Fechar"
-          className="absolute right-4 top-4 text-brand-text hover:text-cream focus-visible:outline-2 focus-visible:outline-cream"
+          className="absolute right-4 top-4 max-md:hidden text-brand-text hover:text-cream focus-visible:outline-2 focus-visible:outline-cream"
         >
           <X aria-hidden="true" className="size-5" />
         </Link>
 
-        <div className="flex flex-1 flex-col px-[80px] pt-12 max-sm:px-6">
-          <div className="flex items-center justify-center">
+        <div className="flex flex-1 flex-col px-[80px] pt-12 max-md:flex-none max-md:px-7 max-md:pt-20">
+          <p aria-hidden="true" className="hidden text-center text-[32px] font-bold tracking-widest text-cream max-md:block">
+            KURIO
+          </p>
+          <div className="flex items-center justify-center max-md:mt-16">
             {active === 'login' ? (
               <h1 id="auth-titulo" className={`${on} pr-3`}>
                 Entrar
@@ -79,7 +85,7 @@ export function AuthModal({
                 Entrar
               </Link>
             )}
-            <span aria-hidden="true" className="h-6 w-px bg-brand" />
+            <span aria-hidden="true" className="h-6 w-px bg-brand max-md:hidden" />
             {active === 'register' ? (
               <h1 id="auth-titulo" className={`${on} pl-3`}>
                 Criar conta
@@ -91,24 +97,26 @@ export function AuthModal({
             )}
           </div>
 
-          <p className="mt-10 text-center text-xs leading-5 text-cream">{intro}</p>
+          <p className="mt-10 text-center text-xs leading-5 text-cream max-md:sr-only">{intro}</p>
 
           {children}
         </div>
 
-        <div className="mt-8 flex items-center text-xs text-cream">
+        <div className="mt-8 flex items-center text-xs text-cream max-md:mx-7 max-md:mt-12">
           <span aria-hidden="true" className="h-px flex-1 bg-brand/30" />
           <span className="px-3">Ou continue com</span>
           <span aria-hidden="true" className="h-px flex-1 bg-brand/30" />
         </div>
 
-        <div className="mt-5 flex flex-col gap-3 px-[80px] pb-10 max-sm:px-6">
+        <div className="mt-5 flex flex-col gap-3 px-[80px] pb-10 max-md:px-7 max-md:pb-6">
           <Social icon={<GoogleIcon />}>Continuar com Google</Social>
           <Social icon={<FacebookIcon />}>Continuar com Facebook</Social>
           <p className="text-center text-xs text-sand-dim">Login social indisponível nesta versão.</p>
         </div>
 
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[10px] rounded-b-lg bg-brand" />
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[10px] rounded-b-lg bg-brand max-md:hidden" />
+
+        <p className="mt-10 px-7 pb-4 text-center text-sm text-sand md:hidden">{mobileLink}</p>
       </section>
     </main>
   )
