@@ -79,11 +79,12 @@ export function RegisterPage() {
       active="register"
       intro="Crie seu perfil de colecionador e conecte uma carteira quando quiser."
       minHeight={656}
+      mobileTitle="Criar perfil de colecionador"
       mobileLink={
         <>
-          Já tem conta?{' '}
+          Já tem uma conta?{' '}
           <Link to="/login" className="hover:text-brand-text">
-            Entrar
+            Entre
           </Link>
         </>
       }
@@ -118,7 +119,14 @@ export function RegisterPage() {
           disabled={mutation.isPending}
           className="mt-3 h-11 w-full rounded-sm bg-brand font-bold max-md:h-[60px] max-md:rounded-xl text-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream disabled:opacity-60"
         >
-          {mutation.isPending ? 'Criando conta…' : 'Criar conta'}
+          {mutation.isPending ? (
+            'Criando conta…'
+          ) : (
+            <>
+              <span className="md:hidden">Criar perfil</span>
+              <span className="max-md:hidden">Criar conta</span>
+            </>
+          )}
         </button>
       </form>
     </AuthModal>

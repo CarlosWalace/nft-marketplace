@@ -45,6 +45,7 @@ export function AuthModal({
   intro,
   minHeight,
   mobileLink,
+  mobileTitle,
   children,
 }: {
   active: 'login' | 'register'
@@ -52,6 +53,8 @@ export function AuthModal({
   minHeight: number
   /** Só no mobile (Figma): convite para a outra tela, no pé da página. */
   mobileLink: ReactNode
+  /** Só no mobile: título alternativo (Figma do cadastro: "Criar perfil de colecionador"). */
+  mobileTitle?: string
   children: ReactNode
 }) {
   const on = 'text-xl font-bold text-brand-text max-md:text-cream'
@@ -88,7 +91,14 @@ export function AuthModal({
             <span aria-hidden="true" className="h-6 w-px bg-brand max-md:hidden" />
             {active === 'register' ? (
               <h1 id="auth-titulo" className={`${on} pl-3`}>
-                Criar conta
+                {mobileTitle ? (
+                  <>
+                    <span className="md:hidden">{mobileTitle}</span>
+                    <span className="max-md:hidden">Criar conta</span>
+                  </>
+                ) : (
+                  'Criar conta'
+                )}
               </h1>
             ) : (
               <Link to="/cadastro" className={`${off} pl-3`}>
