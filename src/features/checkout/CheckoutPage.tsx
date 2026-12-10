@@ -1,11 +1,12 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
-import { ChevronDown } from 'lucide-react'
+import { getRouteApi, Link, useNavigate, useRouter } from '@tanstack/react-router'
+import { ChevronDown, ChevronLeft } from 'lucide-react'
 import { sessionOptions } from '@/api/auth'
 import { ApiRequestError } from '@/api/client'
 import { nftKeys } from '@/api/nfts'
 import { cartKey, createOrder, orderOptions, quoteKey, quoteOptions } from '@/api/shop'
+import { NETWORK_OPTIONS, walletsOptions, type WalletRecord } from '@/api/wallets'
 import { useNfts } from '@/features/cart/useNfts'
 import { scrollToCatalog } from '@/lib/scroll'
 
@@ -105,6 +106,48 @@ function Field({
   )
 }
 
+/** Mobile (Figma): carteiras salvas do colecionador, escolhidas com um toque. */
+function SavedWallets({ selectedId, onPick }: { selectedId?: string; onPick: (wallet: WalletRecord) => void }) {
+  const { data: wallets = [] } = useQuery(walletsOptions)
+  if (wallets.length === 0) return null
+  const networkLabel = (id: string) => NETWORK_OPTIONS.find(([v]) => v === id)?.[1] ?? id
+  const short = (a: string) => (a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a)
+
+  return (
+    <fieldset className="md:hidden max-md:order-1">
+      <div className="flex items-baseline justify-between">
+        <legend className="font-bold text-cream">Carteira conectada</legend>
+        <Link to="/perfil/carteiras" className="text-sm font-bold text-brand-text">
+          Trocar carteira
+        </Link>
+      </div>
+      <div className="mt-3 space-y-3">
+        {wallets.map((w) => (
+          <label
+            key={w.id}
+            className="flex cursor-pointer items-center gap-4 rounded-2xl bg-surface p-4 has-[:checked]:ring-1 has-[:checked]:ring-brand/60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand"
+          >
+            <input
+              type="radio"
+              name="saved-wallet"
+              checked={selectedId === w.id}
+              onChange={() => onPick(w)}
+              className="size-4 shrink-0 accent-brand"
+            />
+            <span className="min-w-0 text-sm text-sand">
+              <span className="block text-base font-bold text-cream">{w.label}</span>
+              <span className="block truncate">{w.ensName ? `${w.ensName}.eth` : short(w.address)}</span>
+              <span className="block">
+                {w.primary ? 'Rede principal' : 'Rede'} {networkLabel(w.network)}
+              </span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
 function Select({
   id,
   value,
@@ -149,7 +192,9 @@ export function CheckoutPage() {
   const { coupon } = route.useSearch()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const router = useRouter()
   const { data: user } = useQuery(sessionOptions)
+  const [savedId, setSavedId] = useState<string | undefined>()
 
   const { data: quote, isPending, isError, error, refetch } = useQuery(quoteOptions(coupon))
   const nfts = useNfts(quote?.items.map((i) => i.nftId) ?? [])
@@ -209,6 +254,23 @@ export function CheckoutPage() {
     },
   })
 
+  /** Carteira salva escolhida no mobile: preenche os campos do pedido com os dados dela. */
+  function pickWallet(w: WalletRecord) {
+    setSavedId(w.id)
+    setForm((f) => ({
+      ...f,
+      wallet: w.address,
+      network: w.network,
+      walletType: w.walletType,
+      displayName: w.displayName || f.displayName,
+      profileName: w.profileName || f.profileName,
+      email: w.email || f.email,
+      ens: w.ensName || f.ens,
+      referral: w.referral || f.referral,
+    }))
+    setErrors({})
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault()
     const found = validate(form)
@@ -255,7 +317,20 @@ export function CheckoutPage() {
 
   return (
     <main className="mx-auto w-full max-w-[1248px] px-6 pb-4">
-      <nav aria-label="Você está em" className="pt-8 text-sm font-bold text-cream">
+      <div className="relative flex items-center justify-center pt-4 md:hidden">
+        <button
+          type="button"
+          aria-label="Voltar"
+          onClick={() => (window.history.length > 1 ? router.history.back() : void navigate({ to: '/carrinho' }))}
+          className="absolute left-0 grid size-10 place-items-center rounded-full bg-surface text-brand-text focus-visible:outline-2 focus-visible:outline-brand"
+        >
+          <ChevronLeft className="size-5" aria-hidden="true" />
+        </button>
+        <p aria-hidden="true" className="text-lg font-bold text-cream">
+          Pagamento com carteira
+        </p>
+      </div>
+      <nav aria-label="Você está em" className="pt-8 text-sm font-bold text-cream max-md:hidden">
         <Link to="/" className="hover:text-brand-text">
           Início
         </Link>{' '}
@@ -267,8 +342,9 @@ export function CheckoutPage() {
       </nav>
       <h1 className="sr-only">Pagamento</h1>
 
-      <div className="mt-6 grid gap-12 lg:grid-cols-[minmax(0,1fr)_405px] lg:gap-x-8">
-        <form id="checkout-form" onSubmit={submit} noValidate aria-label="Perfil do colecionador">
+      <div className="mt-6 grid gap-12 max-md:flex max-md:flex-col max-md:gap-6 lg:grid-cols-[minmax(0,1fr)_405px] lg:gap-x-8">
+        <SavedWallets selectedId={savedId} onPick={pickWallet} />
+        <form id="checkout-form" onSubmit={submit} noValidate aria-label="Perfil do colecionador" className="max-md:order-3">
           <h2 className="text-lg font-bold text-cream">Perfil do colecionador</h2>
           <div className="mt-3 grid gap-x-6 gap-y-5 sm:grid-cols-2">
             <Field id="displayName" label="Nome de exibição" required error={errors.displayName}>
@@ -417,13 +493,13 @@ export function CheckoutPage() {
           </div>
         </form>
 
-        <aside aria-label="Resumo do pedido">
-          <h2 className="text-lg font-bold text-cream">Seus NFTs</h2>
-          <div className="mt-1 flex justify-between text-sm font-bold text-cream" aria-hidden="true">
+        <aside aria-label="Resumo do pedido" className="max-md:contents">
+          <h2 className="text-lg font-bold text-cream max-md:hidden">Seus NFTs</h2>
+          <div className="mt-1 flex justify-between text-sm font-bold text-cream max-md:hidden" aria-hidden="true">
             <span>NFTs</span>
             <span>Subtotal</span>
           </div>
-          <ul className="mt-2 space-y-3">
+          <ul className="mt-2 space-y-3 max-md:hidden">
             {quote.items.map((item) => {
               const nft = nfts[item.nftId]
               const edition = nft?.editions.find((e) => e.id === item.editionId)
@@ -450,14 +526,14 @@ export function CheckoutPage() {
             })}
           </ul>
 
-          <p className="mt-4 text-center text-sm text-cream">
+          <p className="mt-4 text-center text-sm text-cream max-md:hidden">
             Tem um código promocional?{' '}
             <Link to="/carrinho" className="text-brand-text underline">
               Aplique aqui
             </Link>
           </p>
 
-          <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-cream">
+          <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-cream max-md:hidden">
             <dt>Subtotal</dt>
             <dd className="text-lg">{quote.subtotal} ETH</dd>
             <dt className="text-sm">Desconto{quote.coupon ? ` (${quote.coupon})` : ' do lançamento'}</dt>
@@ -465,19 +541,19 @@ export function CheckoutPage() {
             <dt>Taxa de rede</dt>
             <dd className="text-lg">{quote.networkFee} ETH</dd>
           </dl>
-          <p className="mt-1 text-center text-[11px] text-sand-dim">Taxa estimada</p>
-          <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 border-t border-surface-2 pt-3">
+          <p className="mt-1 text-center text-[11px] text-sand-dim max-md:hidden">Taxa estimada</p>
+          <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 border-t border-surface-2 pt-3 max-md:order-4 max-md:mt-0 max-md:flex max-md:justify-end max-md:gap-x-6 max-md:border-0 max-md:pt-0">
             <dt className="font-bold text-cream">Total</dt>
             <dd className="text-lg font-bold text-brand-text">{quote.total} ETH</dd>
           </dl>
 
-          <fieldset className="mt-4">
-            <legend className="mb-3 w-full text-center font-bold text-cream">Carteira e rede</legend>
+          <fieldset className="mt-4 max-md:order-2 max-md:mt-0">
+            <legend className="mb-3 w-full text-center font-bold text-cream max-md:text-left">Carteira e rede</legend>
             <div className="space-y-3">
               {WALLETS.map(([value, label]) => (
                 <label
                   key={value}
-                  className="flex h-11 cursor-pointer items-center gap-3 rounded-sm border border-brand/40 px-3 text-sm text-cream has-[:checked]:border-cream has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand"
+                  className="flex h-11 cursor-pointer items-center gap-3 rounded-sm border border-brand/40 px-3 text-sm text-cream has-[:checked]:border-cream has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand max-md:h-16 max-md:rounded-2xl max-md:border-0 max-md:bg-surface max-md:px-4"
                 >
                   <input
                     type="radio"
@@ -485,9 +561,15 @@ export function CheckoutPage() {
                     value={value}
                     checked={form.walletType === value}
                     onChange={() => set('walletType', value)}
-                    className="size-4 accent-brand"
+                    className="size-4 accent-brand max-md:order-3"
                   />
-                  {label}
+                  <span
+                    aria-hidden="true"
+                    className="hidden size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-sm font-bold text-brand-text max-md:order-1 max-md:grid"
+                  >
+                    {label[0]}
+                  </span>
+                  <span className="max-md:order-2 max-md:flex-1">{label}</span>
                 </label>
               ))}
             </div>
@@ -499,18 +581,18 @@ export function CheckoutPage() {
           </fieldset>
 
           {rejected && (
-            <p role="alert" className="mt-4 text-sm text-destructive">
+            <p role="alert" className="mt-4 text-sm text-destructive max-md:order-5 max-md:mt-0">
               O pedido foi recusado porque o estoque mudou. Revise o carrinho e tente de novo.
             </p>
           )}
           {mutation.isError && (
-            <p role="alert" className="mt-4 text-sm text-destructive">
+            <p role="alert" className="mt-4 text-sm text-destructive max-md:order-5 max-md:mt-0">
               {mutation.error.message}
               {transient && ' Você pode tentar de novo com segurança: não haverá cobrança duplicada.'}
             </p>
           )}
           {Object.values(errors).some(Boolean) && (
-            <p role="alert" className="mt-4 text-sm text-destructive">
+            <p role="alert" className="mt-4 text-sm text-destructive max-md:order-5 max-md:mt-0">
               Corrija os campos destacados para continuar.
             </p>
           )}
@@ -519,7 +601,7 @@ export function CheckoutPage() {
             type="submit"
             form="checkout-form"
             disabled={mutation.isPending}
-            className="mt-6 h-11 w-full rounded-sm bg-brand font-bold text-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream disabled:opacity-60"
+            className="mt-6 h-11 w-full rounded-sm bg-brand font-bold text-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream disabled:opacity-60 max-md:order-6 max-md:mt-2 max-md:h-14 max-md:rounded-full max-md:bg-gradient-to-r max-md:from-[#D9945A] max-md:to-[#8F5A2A]"
           >
             {mutation.isPending
               ? 'Processando pagamento…'
@@ -527,7 +609,7 @@ export function CheckoutPage() {
                 ? 'Tentar de novo'
                 : 'Confirmar compra'}
           </button>
-          <Link to="/carrinho" className="mt-4 block text-center text-sm text-brand-text hover:text-cream">
+          <Link to="/carrinho" className="mt-4 block text-center text-sm text-brand-text hover:text-cream max-md:hidden">
             Voltar ao carrinho
           </Link>
         </aside>

@@ -14,7 +14,7 @@ export function BottomNav() {
   const count = cart.reduce((total, item) => total + item.quantity, 0)
   const pathname = useRouterState({ select: (r) => r.location.pathname })
   // Detalhe do NFT e carrinho têm layout próprio no Figma, sem a barra inferior
-  if (pathname.startsWith('/nft/') || pathname.startsWith('/carrinho')) return null
+  if (pathname.startsWith('/nft/') || pathname.startsWith('/carrinho') || pathname.startsWith('/checkout')) return null
 
   return (
     <nav
