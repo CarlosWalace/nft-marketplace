@@ -35,6 +35,9 @@ test('busca fica na URL e sobrevive ao recarregar', async ({ page }) => {
 
 test('filtros de coleção e seções do catálogo atualizam a lista', async ({ page }) => {
   await page.goto('/')
+  // no mobile os filtros ficam atrás do botão "Filtros"
+  const filtros = page.getByRole('button', { name: 'Filtros' })
+  if (await filtros.isVisible()) await filtros.click()
   await page.getByRole('button', { name: /^Música/ }).click()
   await expect(page).toHaveURL(/category=music/)
   await expect(page.getByText('4 resultados')).toBeVisible()

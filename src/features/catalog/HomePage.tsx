@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react'
@@ -9,6 +10,7 @@ import { Articles } from './home/Articles'
 import { FeaturedCard } from './home/FeaturedCard'
 import { FiltersSidebar } from './home/FiltersSidebar'
 import { Hero } from './home/Hero'
+import { MobileSearch } from './home/MobileSearch'
 import { Promos } from './home/Promos'
 
 const route = getRouteApi('/')
@@ -36,6 +38,7 @@ function pageNumbers(total: number) {
 export function HomePage() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const home = useQuery(homeOptions)
   const facets = useQuery(facetsOptions)
   const { data, isPending, isError, error, refetch, isFetching } = useQuery({
@@ -68,10 +71,17 @@ export function HomePage() {
   return (
     <main className="mx-auto w-full max-w-[1248px] px-6 pb-4">
       <h1 className="sr-only">Kurio, mercado de NFTs</h1>
+      <MobileSearch
+        key={search.search ?? ''}
+        initial={search.search}
+        filtersOpen={filtersOpen}
+        onSearch={(term) => update({ search: term })}
+        onToggleFilters={() => setFiltersOpen((o) => !o)}
+      />
       {home.data && <Hero slides={home.data.hero} />}
 
-      <div id="catalogo" className="mt-24 grid scroll-mt-6 gap-12 lg:grid-cols-[310px_1fr]">
-        <aside aria-label="Filtros" className="space-y-6">
+      <div id="catalogo" className="mt-24 grid scroll-mt-6 gap-12 max-md:mt-8 max-md:gap-6 lg:grid-cols-[310px_1fr]">
+        <aside id="filtros-catalogo" aria-label="Filtros" className={`space-y-6 ${filtersOpen ? '' : 'max-md:hidden'}`}>
           <FiltersSidebar
             facets={facets.data}
             category={search.category}
@@ -87,20 +97,20 @@ export function HomePage() {
 
         <section aria-label="Catálogo" aria-busy={isFetching}>
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div role="group" aria-label="Seções do catálogo" className="flex flex-wrap gap-6">
+            <div role="group" aria-label="Seções do catálogo" className="flex gap-6 max-md:-mx-1 max-md:gap-4 max-md:overflow-x-auto max-md:px-1 md:flex-wrap">
               {TABS.map(([tab, label]) => (
                 <button
                   key={label}
                   type="button"
                   aria-pressed={activeTab === tab}
                   onClick={() => update({ tab })}
-                  className={`border-b-2 py-2 text-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${activeTab === tab ? 'border-brand-text text-brand-text' : 'border-transparent text-sand hover:text-cream'}`}
+                  className={`shrink-0 whitespace-nowrap border-b-2 py-2 text-[15px] max-md:text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${activeTab === tab ? 'border-brand-text text-brand-text' : 'border-transparent text-sand hover:text-cream'}`}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            <label className="relative flex items-center gap-2 text-[15px] text-sand">
+            <label className="relative flex items-center gap-2 text-[15px] text-sand max-md:hidden">
               Ordenar por:
               <select
                 value={search.sort ?? 'recent'}
@@ -169,7 +179,7 @@ export function HomePage() {
               )}
             </div>
           ) : (
-            <ul className={`mt-6 grid grid-cols-2 gap-8 lg:grid-cols-3 ${isFetching ? 'opacity-70' : ''}`}>
+            <ul className={`mt-6 grid grid-cols-2 gap-8 max-md:items-start max-md:gap-x-4 max-md:gap-y-4 max-md:[&>li:nth-child(even)]:mt-8 lg:grid-cols-3 ${isFetching ? 'opacity-70' : ''}`}>
               {data.items.map((nft) => (
                 <NftCard key={nft.id} nft={nft} />
               ))}

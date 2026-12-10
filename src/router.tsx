@@ -9,6 +9,7 @@ import {
 import { sessionOptions } from '@/api/auth'
 import { setSessionExpiredHandler } from '@/api/client'
 import type { NftQuery } from '@/api/types'
+import { BottomNav } from '@/components/BottomNav'
 import { Footer } from '@/components/Footer'
 import { Header } from '@/components/Header'
 import { LoginPage } from '@/features/auth/LoginPage'
@@ -55,6 +56,8 @@ const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
         <Outlet />
       </div>
       <Footer />
+      <div aria-hidden="true" className="h-24 md:hidden" />
+      <BottomNav />
     </>
   ),
   notFoundComponent: () => <p className="p-8">Página não encontrada.</p>,
