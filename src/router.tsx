@@ -12,6 +12,7 @@ import type { NftQuery } from '@/api/types'
 import { Footer } from '@/components/Footer'
 import { Header } from '@/components/Header'
 import { LoginPage } from '@/features/auth/LoginPage'
+import { RegisterPage } from '@/features/auth/RegisterPage'
 import { CartPage } from '@/features/cart/CartPage'
 import { HomePage } from '@/features/catalog/HomePage'
 import { NftDetailPage } from '@/features/catalog/NftDetailPage'
@@ -95,7 +96,7 @@ const loginRoute = createRoute({
 const registerRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/cadastro',
-  component: () => <p className="p-8">Cadastro indisponível nesta versão. Use as contas demo.</p>,
+  component: RegisterPage,
 })
 
 const cartRoute = createRoute({
