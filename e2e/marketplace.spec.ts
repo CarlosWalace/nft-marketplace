@@ -176,3 +176,31 @@ test('perfil valida, salva e reflete o nome no cabeçalho', async ({ page }) => 
   await page.getByRole('button', { name: 'Salvar' }).click()
   await expect(page.getByText('E-mail já cadastrado.')).toBeVisible()
 })
+
+test('carteiras: salva a principal e gerencia a secundária', async ({ page }) => {
+  await login(page, ALICE)
+  await page.goto('/perfil/carteiras')
+  await expect(page.getByRole('heading', { name: 'Carteira principal' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Salvar carteira', exact: true }).click()
+  await expect(page.getByText('Selecione uma rede.')).toBeVisible()
+  await expect(page.getByText('Informe o endereço da carteira.')).toBeVisible()
+
+  await page.getByLabel('Nome de exibição').fill('Alice')
+  await page.getByLabel('Apelido da carteira', { exact: true }).fill('principal')
+  await page.getByRole('combobox', { name: 'Rede', exact: true }).selectOption('ethereum')
+  await page.getByLabel('Nome do perfil').fill('alice-perfil')
+  await page.getByLabel('Endereço da carteira', { exact: true }).fill('0x' + 'a'.repeat(40))
+  await page.getByRole('combobox', { name: 'Tipo de carteira', exact: true }).selectOption('metamask')
+  await page.getByLabel('Código de indicação').fill('ALICE10')
+  await page.getByLabel('Nome ENS', { exact: true }).fill('alice')
+  await page.getByRole('button', { name: 'Salvar carteira', exact: true }).click()
+  await expect(page.getByText('Carteira salva.')).toBeVisible()
+
+  // secundária igual à principal, depois removida
+  await page.getByLabel('Igual à carteira principal').check()
+  await page.getByRole('button', { name: 'Adicionar', exact: true }).last().click()
+  await expect(page.getByText('Remover carteira secundária')).toBeVisible()
+  await page.getByRole('button', { name: 'Remover carteira secundária' }).click()
+  await expect(page.getByText('Você ainda não adicionou uma carteira secundária.')).toBeVisible()
+})

@@ -1,23 +1,10 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
-import {
-  Download,
-  Eye,
-  EyeOff,
-  Heart,
-  Image as ImageIcon,
-  LogOut,
-  MapPin,
-  ShoppingCart,
-  Tag,
-  TriangleAlert,
-  User as UserIcon,
-} from 'lucide-react'
-import { logout, sessionKey } from '@/api/auth'
+import { Eye, EyeOff, Image as ImageIcon } from 'lucide-react'
+import { sessionKey } from '@/api/auth'
 import { ApiRequestError } from '@/api/client'
 import { profileKey, profileOptions, updateProfile, type Profile } from '@/api/profile'
-import { setSessionUser } from '@/lib/session-cache'
+import { fieldClass, ProfileLayout, Row } from './ui'
 
 type Field =
   | 'displayName'
@@ -32,90 +19,7 @@ type Field =
 type Errors = Partial<Record<Field, string>>
 
 const MAX_AVATAR_BYTES = 150 * 1024
-const input =
-  'h-10 w-full rounded-sm border border-brand/30 bg-ink px-3 text-sm text-cream focus:border-brand focus:outline-none aria-[invalid=true]:border-destructive'
-
-const MENU: Array<[string, typeof UserIcon]> = [
-  ['Carteiras', MapPin],
-  ['Atividade', ShoppingCart],
-  ['Lista de interesse', Heart],
-  ['Ofertas', Tag],
-  ['Arquivos baixados', Download],
-  ['Suporte', TriangleAlert],
-]
-
-function Sidebar({ onLogout }: { onLogout: () => void }) {
-  const item = 'flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-brand-text'
-  return (
-    <nav aria-label="Área do colecionador" className="bg-surface pb-1 lg:w-[310px] lg:shrink-0 lg:self-start">
-      <p className="px-[10px] pt-3 pb-2 font-bold text-cream">Meu perfil</p>
-      <ul>
-        <li>
-          <span aria-current="page" className={`${item} border-l-[6px] border-brand bg-surface-2/40`}>
-            <UserIcon aria-hidden="true" className="size-4" />
-            Dados do perfil
-          </span>
-        </li>
-        {MENU.map(([label, Icon]) => (
-          <li key={label}>
-            {/* Seções fora do escopo desta versão: aparecem como no layout, sem ação. */}
-            <button
-              type="button"
-              aria-disabled="true"
-              title="Indisponível nesta versão"
-              onClick={(e) => e.preventDefault()}
-              className={`${item} cursor-not-allowed pl-5`}
-            >
-              <Icon aria-hidden="true" className="size-4" />
-              {label}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <button
-        type="button"
-        onClick={onLogout}
-        className={`${item} mt-1 w-full border-t border-brand/30 pl-5 font-bold hover:text-cream`}
-      >
-        <LogOut aria-hidden="true" className="size-4" />
-        Sair
-      </button>
-    </nav>
-  )
-}
-
-function Row({
-  id,
-  label,
-  required,
-  error,
-  children,
-}: {
-  id: string
-  label: string
-  required?: boolean
-  error?: string
-  children: ReactNode
-}) {
-  return (
-    <div>
-      <div className="mb-2 flex gap-1 text-sm text-cream">
-        <label htmlFor={id}>{label}</label>
-        {required && (
-          <span aria-hidden="true" className="text-destructive">
-            *
-          </span>
-        )}
-      </div>
-      {children}
-      {error && (
-        <p id={`${id}-error`} role="alert" className="mt-1 text-xs text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
-  )
-}
+const input = fieldClass
 
 function PasswordInput({
   id,
@@ -391,22 +295,10 @@ function ProfileForm({ initial }: { initial: Profile }) {
 }
 
 export function ProfilePage() {
-  const queryClient = useQueryClient()
-  const navigate = useNavigate()
   const { data, isPending, isError, refetch } = useQuery(profileOptions)
 
-  async function handleLogout() {
-    try {
-      await logout()
-    } finally {
-      setSessionUser(queryClient, null)
-      void navigate({ to: '/' })
-    }
-  }
-
   return (
-    <div className="mx-auto flex w-full max-w-[1248px] flex-col gap-8 px-6 py-8 lg:flex-row lg:gap-[28px]">
-      <Sidebar onLogout={() => void handleLogout()} />
+    <ProfileLayout current="perfil">
       {isPending ? (
         <p role="status" className="text-sand">
           Carregando perfil…
@@ -421,6 +313,6 @@ export function ProfilePage() {
       ) : (
         <ProfileForm initial={data} />
       )}
-    </div>
+    </ProfileLayout>
   )
 }

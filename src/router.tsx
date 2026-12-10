@@ -19,6 +19,7 @@ import { NftDetailPage } from '@/features/catalog/NftDetailPage'
 import { CheckoutPage } from '@/features/checkout/CheckoutPage'
 import { OrderPage } from '@/features/checkout/OrderPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
+import { WalletsPage } from '@/features/profile/WalletsPage'
 import { queryClient } from '@/lib/query-client'
 import { setSessionUser } from '@/lib/session-cache'
 
@@ -129,6 +130,13 @@ const profileRoute = createRoute({
   component: ProfilePage,
 })
 
+const walletsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/perfil/carteiras',
+  beforeLoad: requireSession,
+  component: WalletsPage,
+})
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   nftRoute,
@@ -138,6 +146,7 @@ const routeTree = rootRoute.addChildren([
   checkoutRoute,
   orderRoute,
   profileRoute,
+  walletsRoute,
 ])
 
 export const router = createRouter({ routeTree, context: { queryClient } })
