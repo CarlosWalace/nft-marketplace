@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getRouteApi, Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { Minus, Plus, Search, X } from 'lucide-react'
+import { getRouteApi, Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
+import { ChevronLeft, Minus, Plus, Search, ShoppingCart, X } from 'lucide-react'
 import { sessionOptions } from '@/api/auth'
 import { ApiRequestError } from '@/api/client'
 import { nftDetailOptions, nftListOptions } from '@/api/nfts'
@@ -9,6 +9,7 @@ import { cartKey, cartOptions, setCartItem } from '@/api/shop'
 import type { Nft } from '@/api/types'
 import { FavoriteButton } from '@/features/favorites/FavoriteButton'
 import { scrollToCatalog } from '@/lib/scroll'
+import { nftAttributes } from './nft-meta'
 import { NftStrip } from './NftStrip'
 import { lowestEdition } from './price'
 
@@ -83,6 +84,7 @@ function ShareLink({ href, label, children }: { href: string; label: string; chi
 function NftDetail({ nft }: { nft: Nft }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const router = useRouter()
   const href = useRouterState({ select: (s) => s.location.href })
   const { data: user } = useQuery(sessionOptions)
   const { data: cart = [] } = useQuery({ ...cartOptions, enabled: !!user })
@@ -118,8 +120,21 @@ function NftDetail({ nft }: { nft: Nft }) {
   const shareUrl = encodeURIComponent(pageUrl)
 
   return (
-    <main className="mx-auto w-full max-w-[1248px] px-6 pb-4">
-      <nav aria-label="Você está em" className="pt-8 text-sm font-bold text-cream">
+    <main className="mx-auto w-full max-w-[1248px] px-6 pb-4 max-md:pb-44">
+      {/* Mobile (Figma): botão voltar e favorito no topo */}
+      <div className="flex items-center justify-between pt-4 md:hidden">
+        <button
+          type="button"
+          aria-label="Voltar"
+          onClick={() => (window.history.length > 1 ? router.history.back() : void navigate({ to: '/' }))}
+          className="grid size-10 place-items-center rounded-full bg-surface text-brand-text focus-visible:outline-2 focus-visible:outline-brand"
+        >
+          <ChevronLeft className="size-5" aria-hidden="true" />
+        </button>
+        <FavoriteButton nftId={nft.id} name={nft.name} variant="icon" />
+      </div>
+
+      <nav aria-label="Você está em" className="pt-8 text-sm font-bold text-cream max-md:hidden">
         <Link to="/" className="hover:text-brand-text">
           Início
         </Link>{' '}
@@ -129,8 +144,8 @@ function NftDetail({ nft }: { nft: Nft }) {
         </Link>
       </nav>
 
-      <div className="mt-5 grid gap-8 lg:grid-cols-[100px_444px_1fr] lg:gap-x-7">
-        <ul aria-hidden="true" className="order-2 flex gap-4 lg:order-none lg:flex-col">
+      <div className="mt-5 grid gap-8 max-md:mt-4 max-md:gap-4 lg:grid-cols-[100px_444px_1fr] lg:gap-x-7">
+        <ul aria-hidden="true" className="order-2 flex gap-4 max-md:hidden lg:order-none lg:flex-col">
           {[0, 1, 2, 3].map((i) => (
             <li key={i}>
               <img src={nft.image} alt="" className="size-[100px] rounded-lg object-cover" />
@@ -138,19 +153,19 @@ function NftDetail({ nft }: { nft: Nft }) {
           ))}
         </ul>
 
-        <div className="relative self-start rounded-[20px] bg-surface p-5 max-lg:order-1">
+        <div className="relative self-start rounded-[20px] bg-surface p-5 max-lg:order-1 max-md:bg-transparent max-md:p-0">
           <img
             src={nft.image}
             alt={nft.name}
             width={404}
             height={404}
-            className="aspect-square w-full rounded-[20px] object-cover"
+            className="aspect-square w-full rounded-[20px] object-cover max-md:aspect-[361/330] max-md:rounded-3xl"
           />
           <button
             type="button"
             aria-label="Ampliar imagem"
             onClick={() => zoom.current?.showModal()}
-            className="absolute right-6 top-6 grid size-8 place-items-center rounded-full bg-ink/80 text-cream hover:bg-ink focus-visible:outline-2 focus-visible:outline-cream"
+            className="absolute right-6 top-6 max-md:right-3 max-md:top-3 grid size-8 place-items-center rounded-full bg-ink/80 text-cream hover:bg-ink focus-visible:outline-2 focus-visible:outline-cream"
           >
             <Search className="size-5" aria-hidden="true" />
           </button>
@@ -172,12 +187,12 @@ function NftDetail({ nft }: { nft: Nft }) {
           </dialog>
         </div>
 
-        <section aria-labelledby="nft-titulo" className="max-lg:order-1">
-          <div className="border-b border-surface-2 pb-3">
+        <section aria-labelledby="nft-titulo" className="relative z-10 max-lg:order-1 max-md:-mx-6 max-md:-mt-8 max-md:rounded-t-[40px] max-md:bg-surface max-md:px-6 max-md:pt-8">
+          <div className="border-b border-surface-2 pb-3 max-md:border-0 max-md:pb-0">
             <h1 id="nft-titulo" className="text-[28px] font-bold leading-tight text-cream">
               {nft.name}
             </h1>
-            <p className="mt-1 flex items-baseline gap-3">
+            <p className="mt-1 flex items-baseline gap-3 max-md:hidden">
               <span className="text-2xl font-bold text-brand-text">
                 {soldOut ? lowestEdition(nft).price : edition.price} ETH
               </span>
@@ -187,7 +202,7 @@ function NftDetail({ nft }: { nft: Nft }) {
             </p>
           </div>
 
-          <h2 className="mt-4 text-sm font-bold text-cream">Sobre este NFT:</h2>
+          <h2 className="mt-4 text-sm font-bold text-cream max-md:sr-only">Sobre este NFT:</h2>
           <p className="mt-2 text-sm leading-6 text-sand">
             {nft.description} Colecionável digital finalizado à mão, verificado na {network}, com arte
             desbloqueável e acesso para colecionadores.
@@ -222,8 +237,8 @@ function NftDetail({ nft }: { nft: Nft }) {
             </p>
           </fieldset>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-            <div role="group" aria-label="Quantidade" className="flex items-center gap-3">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-4 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:mt-0 max-md:grid max-md:grid-cols-[auto_1fr] max-md:items-center max-md:gap-x-4 max-md:gap-y-4 max-md:rounded-t-[32px] max-md:border-t max-md:border-brand/20 max-md:bg-surface max-md:px-6 max-md:pb-6 max-md:pt-5">
+            <div role="group" aria-label="Quantidade" className="flex items-center gap-3 max-md:before:content-['Qtd.'] max-md:before:text-sm max-md:before:font-bold max-md:before:text-sand-dim">
               <button
                 type="button"
                 aria-label="Diminuir quantidade"
@@ -252,29 +267,47 @@ function NftDetail({ nft }: { nft: Nft }) {
               </button>
             </div>
 
-            <div className="flex items-start gap-2">
+            <p aria-hidden="true" className="text-right text-xl font-bold text-brand-text md:hidden">
+              {soldOut ? lowestEdition(nft).price : edition.price} ETH
+            </p>
+
+            <div className="flex items-start gap-2 max-md:col-span-2 max-md:items-center">
               <button
                 type="button"
                 disabled={soldOut || addMutation.isPending}
                 onClick={addToCart}
-                className="h-10 min-w-[130px] rounded-md bg-brand px-4 text-sm font-bold text-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream disabled:cursor-not-allowed disabled:opacity-50"
+                className="h-10 min-w-[130px] rounded-md bg-brand px-4 text-sm font-bold text-ink max-md:h-14 max-md:flex-1 max-md:rounded-2xl max-md:bg-gradient-to-b max-md:from-[#D9945A] max-md:to-[#B8712F] max-md:text-base hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {soldOut ? 'Esgotado' : addMutation.isPending ? 'Adicionando…' : 'COMPRAR'}
+                {soldOut ? 'Esgotado' : addMutation.isPending ? 'Adicionando…' : (
+                  <>
+                    <span className="md:hidden">Comprar NFT</span>
+                    <span className="max-md:hidden">COMPRAR</span>
+                  </>
+                )}
                 {!soldOut && !addMutation.isPending && (
                   <span className="sr-only"> (Adicionar ao carrinho)</span>
                 )}
               </button>
-              <FavoriteButton nftId={nft.id} name={nft.name} variant="labeled" />
+              <div className="max-md:hidden">
+                <FavoriteButton nftId={nft.id} name={nft.name} variant="labeled" />
+              </div>
+              <Link
+                to="/carrinho"
+                aria-label="Ir para o carrinho"
+                className="grid size-14 shrink-0 place-items-center rounded-full bg-ink text-brand-text focus-visible:outline-2 focus-visible:outline-brand md:hidden"
+              >
+                <ShoppingCart className="size-5" aria-hidden="true" />
+              </Link>
             </div>
           </div>
 
           {addMutation.isError && (
-            <p role="alert" className="mt-3 text-sm text-destructive">
+            <p role="alert" className="mt-3 text-sm text-destructive max-md:fixed max-md:inset-x-6 max-md:bottom-44 max-md:z-30 max-md:rounded-xl max-md:bg-surface-2 max-md:p-3">
               {addMutation.error.message}
             </p>
           )}
           {addMutation.isSuccess && (
-            <p role="status" className="mt-3 text-sm text-brand-text">
+            <p role="status" className="mt-3 text-sm text-brand-text max-md:fixed max-md:inset-x-6 max-md:bottom-44 max-md:z-30 max-md:rounded-xl max-md:bg-surface-2 max-md:p-3">
               Adicionado ao carrinho.{' '}
               <Link to="/carrinho" className="underline">
                 Ver carrinho
@@ -282,7 +315,7 @@ function NftDetail({ nft }: { nft: Nft }) {
             </p>
           )}
 
-          <dl className="mt-4 space-y-2 text-sm text-sand">
+          <dl className="mt-4 space-y-2 text-sm text-sand max-md:space-y-3 max-md:text-sand-dim">
             <div>
               <dt className="inline">ID do token: </dt>
               <dd className="inline">{tokenId(nft)}</dd>
@@ -291,17 +324,21 @@ function NftDetail({ nft }: { nft: Nft }) {
               <dt className="inline">Coleção: </dt>
               <dd className="inline">{nft.collection}</dd>
             </div>
-            <div>
+            <div className="md:hidden">
+              <dt className="inline">Atributos: </dt>
+              <dd className="inline">{nftAttributes(nft)}</dd>
+            </div>
+            <div className="max-md:hidden">
               <dt className="inline">Criador: </dt>
               <dd className="inline">{nft.creator}</dd>
             </div>
-            <div>
+            <div className="max-md:hidden">
               <dt className="inline">Rede: </dt>
               <dd className="inline">{network}</dd>
             </div>
           </dl>
 
-          <p className="mt-3 flex items-center gap-3 text-sm font-bold text-cream">
+          <p className="mt-3 flex items-center gap-3 text-sm font-bold text-cream max-md:hidden">
             Compartilhar este NFT:
             <ShareLink
               label="Compartilhar no LinkedIn"

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useRouterState } from '@tanstack/react-router'
 import { Heart, Home, ScanLine, ShoppingCart, User } from 'lucide-react'
 import { sessionOptions } from '@/api/auth'
 import { cartOptions } from '@/api/shop'
@@ -12,6 +12,9 @@ export function BottomNav() {
   const { data: user } = useQuery(sessionOptions)
   const { data: cart = [] } = useQuery({ ...cartOptions, enabled: !!user })
   const count = cart.reduce((total, item) => total + item.quantity, 0)
+  const pathname = useRouterState({ select: (r) => r.location.pathname })
+  // O detalhe do NFT tem a própria barra de compra (Figma "Mobile / Detalhes do NFT")
+  if (pathname.startsWith('/nft/')) return null
 
   return (
     <nav
