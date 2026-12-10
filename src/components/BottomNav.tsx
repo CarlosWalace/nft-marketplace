@@ -13,8 +13,8 @@ export function BottomNav() {
   const { data: cart = [] } = useQuery({ ...cartOptions, enabled: !!user })
   const count = cart.reduce((total, item) => total + item.quantity, 0)
   const pathname = useRouterState({ select: (r) => r.location.pathname })
-  // O detalhe do NFT tem a própria barra de compra (Figma "Mobile / Detalhes do NFT")
-  if (pathname.startsWith('/nft/')) return null
+  // Detalhe do NFT e carrinho têm layout próprio no Figma, sem a barra inferior
+  if (pathname.startsWith('/nft/') || pathname.startsWith('/carrinho')) return null
 
   return (
     <nav
