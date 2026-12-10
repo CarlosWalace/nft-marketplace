@@ -36,9 +36,14 @@ test('busca fica na URL e sobrevive ao recarregar', async ({ page }) => {
 test('filtros de coleção e seções do catálogo atualizam a lista', async ({ page }) => {
   await page.goto('/')
   // no mobile os filtros ficam atrás do botão "Filtros"
+  await expect(page.getByTestId('nft-card').first()).toBeVisible()
   const filtros = page.getByRole('button', { name: 'Filtros' })
-  if (await filtros.isVisible()) await filtros.click()
-  await page.getByRole('button', { name: /^Música/ }).click()
+  const musica = page.getByRole('button', { name: /^Música/ })
+  await expect(async () => {
+    if (!(await musica.isVisible()) && (await filtros.isVisible())) await filtros.click()
+    await expect(musica).toBeVisible({ timeout: 1000 })
+  }).toPass()
+  await musica.click()
   await expect(page).toHaveURL(/category=music/)
   await expect(page.getByText('4 resultados')).toBeVisible()
 
