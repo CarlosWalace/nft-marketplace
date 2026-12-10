@@ -154,3 +154,25 @@ test('erro da API mostra mensagem e botão de tentar de novo', async ({ page }) 
   })
   await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible()
 })
+
+test('perfil valida, salva e reflete o nome no cabeçalho', async ({ page }) => {
+  await login(page, ALICE)
+  await page.goto('/perfil')
+  await expect(page.getByRole('heading', { name: 'Perfil do colecionador' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await expect(page.getByText('Informe o apelido da carteira.')).toBeVisible()
+  await expect(page.getByText('Informe seu nome ENS.')).toBeVisible()
+
+  await page.getByLabel('Nome de exibição').fill('Alice Colecionadora')
+  await page.getByLabel('Apelido da carteira').fill('alice-main')
+  await page.getByLabel('Nome ENS', { exact: true }).fill('alice')
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await expect(page.getByText('Perfil salvo.')).toBeVisible()
+  await expect(page.getByText('Olá, Alice Colecionadora')).toBeVisible()
+
+  // erro devolvido pela API: e-mail de outra conta
+  await page.getByLabel('E-mail', { exact: true }).fill(BRUNO.email)
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await expect(page.getByText('E-mail já cadastrado.')).toBeVisible()
+})

@@ -1,3 +1,4 @@
+import type { Profile } from '@/api/profile'
 import type { CartItem, Nft, Order, User, Wallet } from '@/api/types'
 import { seedNfts, seedUsers } from './fixtures'
 
@@ -19,6 +20,7 @@ export interface DbState {
   carts: Record<string, CartItem[]> // dono do carrinho -> itens
   wallets: Record<string, Wallet[]> // userId -> carteiras
   orders: StoredOrder[]
+  profiles?: Record<string, Profile> // userId -> perfil do colecionador (ausente em bancos antigos)
 }
 
 const STORAGE_KEY = 'nft-mock-db-v2'

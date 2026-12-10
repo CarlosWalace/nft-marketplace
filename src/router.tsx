@@ -18,6 +18,7 @@ import { HomePage } from '@/features/catalog/HomePage'
 import { NftDetailPage } from '@/features/catalog/NftDetailPage'
 import { CheckoutPage } from '@/features/checkout/CheckoutPage'
 import { OrderPage } from '@/features/checkout/OrderPage'
+import { ProfilePage } from '@/features/profile/ProfilePage'
 import { queryClient } from '@/lib/query-client'
 import { setSessionUser } from '@/lib/session-cache'
 
@@ -125,7 +126,7 @@ const profileRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/perfil',
   beforeLoad: requireSession,
-  component: () => <p className="p-8">Área privada do colecionador</p>,
+  component: ProfilePage,
 })
 
 const routeTree = rootRoute.addChildren([
